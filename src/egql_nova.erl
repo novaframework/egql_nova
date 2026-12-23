@@ -18,7 +18,8 @@ execute(Query, Params, Ctx) ->
     case graphql:parse(Query) of
         {ok, AST} ->
             try
-                {ok, #{fun_env := FunEnv, ast := AST2}} = graphql:type_check(AST),
+                {ok, #{fun_env := FunEnv} = Checked} = graphql:type_check(AST),
+                AST2 = checked_document(Checked),
                 ok = graphql:validate(AST2),
                 Coerced = graphql:type_check_params(FunEnv, OpName, Vars),
                 ExecCtx = Ctx#{
@@ -36,6 +37,10 @@ execute(Query, Params, Ctx) ->
         {error, Err} ->
             #{errors => [#{message => format_reason(Err)}]}
     end.
+
+-spec checked_document(#{atom() => dynamic()}) -> graphql:ast().
+checked_document(#{ast := AST}) ->
+    AST.
 
 format_reason(Reason) when is_binary(Reason) ->
     Reason;
