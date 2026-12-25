@@ -80,18 +80,22 @@ curl -X POST http://localhost:8080/api/graphql \
 
 ## Context Plugin
 
-Use `egql_nova_plug` to inject request context (auth, session, etc.) into GraphQL execution:
+Use `egql_nova_plug` to inject request context (auth, session, etc.) into GraphQL execution. `context_fun` is a fun, which a config file cannot hold, so set the plugins on the route group in your router. Route-level plugins replace the global ones, so list the JSON plugin there too:
 
 ```erlang
-%% sys.config
-{nova, [
-    {plugins, [
-        {pre_request, nova_request_plugin, #{decode_json_body => true}},
-        {pre_request, egql_nova_plug, #{
-            context_fun => fun my_auth:build_context/1
-        }}
-    ]}
-]}
+routes(_Env) ->
+    [#{
+        prefix => "/api",
+        security => false,
+        plugins => [
+            {pre_request, nova_request_plugin, #{decode_json_body => true}},
+            {pre_request, egql_nova_plug, #{context_fun => fun my_auth:build_context/1}}
+        ],
+        routes => [
+            {"/graphql", fun egql_nova_controller:graphql/1, #{methods => [post]}},
+            {"/graphql", fun egql_nova_controller:graphiql/1, #{methods => [get]}}
+        ]
+    }].
 ```
 
 ```erlang
@@ -111,7 +115,7 @@ The context is then available in your resource modules:
 ```erlang
 execute(#{current_user := User}, _Obj, <<"me">>, _Args) ->
     {ok, User};
-execute(#{current_user := undefined}, _Obj, <<"me">>, _Args) ->
+execute(_Ctx, _Obj, <<"me">>, _Args) ->
     {error, <<"Unauthorized">>}.
 ```
 
