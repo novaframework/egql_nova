@@ -32,14 +32,14 @@ graphql(#{body := RawBody} = Req) when is_binary(RawBody) ->
     end.
 
 -doc """
-Return the GraphiQL IDE page as `{ok, 200, Headers, Html}`.
+Return the GraphiQL IDE page as `{status, 200, Headers, Html}`.
 
 The page loads React and GraphiQL from unpkg.com and sends its queries to
 the path it was served from.
 """.
--spec graphiql(map()) -> {ok, 200, #{binary() => binary()}, binary()}.
+-spec graphiql(map()) -> {status, 200, #{binary() => binary()}, binary()}.
 graphiql(_Req) ->
-    {ok, 200, #{<<"content-type">> => <<"text/html">>}, graphiql_html()}.
+    {status, 200, #{~"content-type" => ~"text/html"}, graphiql_html()}.
 
 run(Body, Req) when is_map(Body) ->
     case maps:get(<<"query">>, Body, <<>>) of
