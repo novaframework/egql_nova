@@ -95,7 +95,7 @@ Use `egql_nova_plug` to inject request context (auth, session, etc.) into GraphQ
 ```
 
 ```erlang
--module(my_auth).
+%% my_auth.erl
 -export([build_context/1]).
 
 build_context(Req) ->
