@@ -1,14 +1,23 @@
 -module(egql_nova_plug).
 
+-moduledoc """
+Plugin that adds a GraphQL execution context to the request.
+
+Configure it with `#{context_fun => Fun}`, where `Fun` takes the request map
+and returns a map. That map is merged into `context` in the request's
+`extra_state`, which `egql_nova_controller:graphql/1` passes to the
+resolvers.
+""".
+
 -export([pre_request/2, post_request/2]).
 
-%% Pre-request plugin for injecting GraphQL context from the Nova request.
-%% Add to your sys.config plugins:
-%%   {pre_request, egql_nova_plug, #{context_fun => fun my_mod:build_ctx/1}}
-%%
-%% The context_fun receives the full cowboy request map and should return
-%% a map that gets merged into the GraphQL execution context.
-
+-doc """
+Call `context_fun` with `Req` and merge the returned map into the
+`context` map in `extra_state`, creating either if missing. Values from
+`context_fun` override existing keys. Without a `context_fun` of arity 1 the
+request is returned unchanged.
+""".
+-spec pre_request(map(), map()) -> {ok, map()}.
 pre_request(Req, #{context_fun := Fun} = _Options) when is_function(Fun, 1) ->
     Ctx = Fun(Req),
     Req2 =
@@ -23,5 +32,7 @@ pre_request(Req, #{context_fun := Fun} = _Options) when is_function(Fun, 1) ->
 pre_request(Req, _Options) ->
     {ok, Req}.
 
+-doc "Does nothing; returns `{ok, Req}`.".
+-spec post_request(map(), map()) -> {ok, map()}.
 post_request(Req, _Options) ->
     {ok, Req}.

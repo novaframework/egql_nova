@@ -1,10 +1,26 @@
 -module(egql_nova_controller).
+-moduledoc """
+Nova controller functions for a GraphQL endpoint and the GraphiQL IDE.
+
+Route them with `fun egql_nova_controller:graphql/1` for `POST` and
+`fun egql_nova_controller:graphiql/1` for `GET`. A map under `context` in
+the route's `extra_state` is passed to the resolvers as the execution
+context.
+""".
 
 -export([graphql/1, graphiql/1]).
 
-%% POST /graphql
-%% Expects JSON body with query, variables, operationName.
-%% Pass context via route extra: #{context => #{current_user => ...}}
+-doc """
+Handle a GraphQL request.
+
+Takes the body from the request's `json` key if a JSON plugin has decoded
+it, otherwise decodes the raw `body` binary. The body must be a JSON object
+with a string `query`; `variables` and `operationName` are optional.
+Replies `{json, 200, #{}, Result}` with the result of `egql_nova:execute/3`
+(GraphQL errors are reported inside that result), or `{json, 400, ...}` with
+an error message if the body is not valid JSON, not an object, or has no
+string `query`.
+""".
 -spec graphql(map()) -> {json, 200 | 400, map(), map()}.
 graphql(#{json := Body} = Req) ->
     run(Body, Req);
@@ -15,7 +31,13 @@ graphql(#{body := RawBody} = Req) when is_binary(RawBody) ->
         error:_ -> bad_request()
     end.
 
-%% GET /graphql — serves GraphiQL IDE
+-doc """
+Return the GraphiQL IDE page as `{ok, 200, Headers, Html}`.
+
+The page loads React and GraphiQL from unpkg.com and sends its queries to
+the path it was served from.
+""".
+-spec graphiql(map()) -> {ok, 200, #{binary() => binary()}, binary()}.
 graphiql(_Req) ->
     {ok, 200, #{<<"content-type">> => <<"text/html">>}, graphiql_html()}.
 
