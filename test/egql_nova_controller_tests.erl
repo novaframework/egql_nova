@@ -18,3 +18,9 @@ number_query_test() ->
 parse_error_test() ->
     Req = #{json => #{~"query" => ~"{"}},
     ?assertMatch({json, 200, _, #{errors := [_]}}, egql_nova_controller:graphql(Req)).
+
+graphiql_test() ->
+    ?assertMatch(
+        {status, 200, #{~"content-type" := ~"text/html"}, <<"<!DOCTYPE html>", _/binary>>},
+        egql_nova_controller:graphiql(#{})
+    ).
