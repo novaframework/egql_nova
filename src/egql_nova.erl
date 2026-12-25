@@ -1,11 +1,31 @@
 -module(egql_nova).
+-moduledoc """
+Executes GraphQL documents against the schema loaded into
+[egql](https://github.com/MarkoMin/egql).
+
+The schema must already be loaded and validated with egql before any
+query runs.
+""".
 
 -export([execute/2, execute/3]).
 
+-doc "Execute `Query` with an empty context. Same as `execute(Query, Params, #{})`.".
 -spec execute(binary(), map()) -> map().
 execute(Query, Params) ->
     execute(Query, Params, #{}).
 
+-doc """
+Parse, type check, validate and execute a GraphQL document.
+
+`Params` is the decoded request body; `<<"operationName">>` and
+`<<"variables">>` are read from it when present (variables that are `null`
+or not a map are treated as `#{}`). `Ctx` is passed to the resolvers with
+`params` (the coerced variables) and `operation_name` added.
+
+Returns the egql result map. Errors never raise: a parse error, a GraphQL
+error thrown by egql, or any other runtime error is returned as
+`#{errors => [...]}`. Runtime errors are also logged.
+""".
 -spec execute(binary(), map(), map()) -> map().
 execute(Query, Params, Ctx) ->
     OpName = maps:get(<<"operationName">>, Params, undefined),
